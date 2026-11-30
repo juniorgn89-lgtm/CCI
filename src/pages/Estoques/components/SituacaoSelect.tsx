@@ -3,14 +3,14 @@ import { Check, ChevronDown, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SITUACOES, type GrupoSituacao, type SituacaoProduto } from '@/pages/Estoques/components/estoqueComum'
 
-const GRUPOS: GrupoSituacao[] = ['Estoque', 'Venda', 'Giro × margem']
+const GRUPOS: GrupoSituacao[] = ['Estoque', 'Validade', 'Venda', 'Giro × margem']
 
 /**
  * Situação da lista de produtos: um botão suspenso com busca, em três grupos
  * (Estoque · Venda · Giro × margem) e uma dica curta em cada opção. Substitui a
  * antiga Visão de Estoques: Curva ABC, Giro × Margem e mais vendidos são daqui.
  */
-const SituacaoSelect = ({ valor, onChange }: { valor: SituacaoProduto; onChange: (v: SituacaoProduto) => void }) => {
+const SituacaoSelect = ({ valor, onChange, semValidade }: { valor: SituacaoProduto; onChange: (v: SituacaoProduto) => void; /** Posto sem validade do NotaOK: o grupo Validade some. */ semValidade?: boolean }) => {
   const [aberto, setAberto] = useState(false)
   const [busca, setBusca] = useState('')
   const ref = useRef<HTMLDivElement>(null)
@@ -45,7 +45,7 @@ const SituacaoSelect = ({ valor, onChange }: { valor: SituacaoProduto; onChange:
               className="h-8 w-full rounded-lg bg-gray-50 pl-7 pr-2 text-[13px] text-gray-900 placeholder:text-gray-400 focus:outline-none dark:bg-white/[0.05] dark:text-gray-100" />
           </div>
           <div className="max-h-[360px] overflow-y-auto py-1">
-            {GRUPOS.map((g) => {
+            {GRUPOS.filter((g) => !(semValidade && g === 'Validade')).map((g) => {
               const itens = SITUACOES.filter((x) => x.grupo === g && casa(x))
               if (itens.length === 0) return null
               return (

@@ -185,6 +185,7 @@ export const GUIAS = {
     'Aqui está tudo de um produto: o estoque (saldo, mínimo, valor e quantos dias dura), a venda no período e o preço do cadastro, com a margem.',
     'O gráfico mostra as vendas mês a mês dos últimos 6 meses, com o mês de pico em destaque.',
     'Comprar é a sugestão para cobrir a meta de dias no ritmo de venda atual.',
+    'Se o recebimento digitou a validade no NotaOK, aparecem os lotes: o 1º é o que vai para a frente da prateleira.',
   ]),
 
   // ── Tarefas ──────────────────────────────────────────────────────────────

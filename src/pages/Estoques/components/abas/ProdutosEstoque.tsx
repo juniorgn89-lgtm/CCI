@@ -28,6 +28,8 @@ import { cn } from '@/lib/utils'
 import { formatCurrencyInt } from '@/lib/formatters'
 import type { ProductAnalyticsRow } from '@/pages/Estoques/hooks/useEstoqueAnalytics'
 import ProdutoDetalheModal from '@/pages/Estoques/components/ProdutoDetalheModal'
+import useValidades from '@/pages/Estoques/hooks/useValidades'
+import { faixaValidade, textoDias, type ValidadeProduto } from '@/pages/Estoques/lib/validade'
 import { fmtUnidades, fmtDataBR, casaBusca, casaSituacao, classificarProdutos, type SituacaoProduto as Situacao, type AbrirProdutos } from '@/pages/Estoques/components/estoqueComum'
 import SituacaoSelect from '@/pages/Estoques/components/SituacaoSelect'
 import { SETOR_ESTOQUE_LABEL, type SetorEstoque } from '@/pages/Estoques/hooks/useSetorProduto'
@@ -46,7 +48,24 @@ const colunaCaixa = (sel: Selecao): Column<ProductAnalyticsRow> => ({
 
 const COR_FAIXA = { alta: 'text-red-600 dark:text-[#e3a3a3]', subiu: 'text-amber-600 dark:text-amber-300', caiu: 'text-sky-700 dark:text-[#9db5d6]', normal: 'text-gray-800 dark:text-gray-100' } as const
 
-const buildColumns = (janelaDias: number, sel: Selecao, ultima: Map<number, UltimaCompra>, historico: Map<number, UltimaCompra[]>, detalheDe: (codigo: number) => string | undefined): Column<ProductAnalyticsRow>[] => [
+const COR_VALIDADE = { vencido: 'text-red-600 dark:text-red-400', vencendo: 'text-amber-600 dark:text-amber-300', atencao: 'text-gray-700 dark:text-gray-200', ok: 'text-gray-500 dark:text-gray-400' } as const
+
+const colunaValidade = (validade: Map<number, ValidadeProduto>): Column<ProductAnalyticsRow> => ({
+  key: '_validade', label: 'Validade', align: 'right', sortable: true,
+  help: 'A validade que vence primeiro entre o que ainda deve estar no estoque (digitada no recebimento, no NotaOK). Qual lote ainda está no estoque é ESTIMADO: o mais antigo vende primeiro. Clique na linha para ver os lotes.',
+  render: (r) => {
+    const p = validade.get(r.produtoCodigo)?.proxima
+    if (!p) return <span className="text-gray-400">—</span>
+    return (
+      <span className="block leading-tight">
+        <span className={cn('block tabular-nums font-semibold', COR_VALIDADE[faixaValidade(p.dias)])}>{fmtDataBR(p.validade)}</span>
+        <span className={cn('block text-[10.5px]', COR_VALIDADE[faixaValidade(p.dias)])}>{textoDias(p.dias)}</span>
+      </span>
+    )
+  },
+})
+
+const buildColumns = (janelaDias: number, sel: Selecao, ultima: Map<number, UltimaCompra>, historico: Map<number, UltimaCompra[]>, detalheDe: (codigo: number) => string | undefined, validade: Map<number, ValidadeProduto> | null): Column<ProductAnalyticsRow>[] => [
   ...(sel.ativo ? [colunaCaixa(sel)] : []),
   {
     key: 'produtoNome', label: 'Produto', sortable: true,
@@ -101,6 +120,7 @@ const buildColumns = (janelaDias: number, sel: Selecao, ultima: Map<number, Ulti
     help: 'Vendido ÷ estoque médio na janela. Acima de 2x o produto roda bem; abaixo de 0,5x está quase parado (dinheiro empatado).',
     render: (r) => <HeatmapCell value={r.giroJanela} min={0} max={2} formatted={r.giroJanela > 0 ? `${r.giroJanela.toFixed(2)}x` : '—'} />,
   },
+  ...(validade ? [colunaValidade(validade)] : []),
   { key: 'ultimaVenda', label: 'Última venda', align: 'right', sortable: true, help: 'Data da venda mais recente do produto neste posto.', render: (r) => <span className="tabular-nums text-gray-500 dark:text-gray-400">{fmtDataBR(r.ultimaVenda)}</span> },
 ]
 
@@ -153,14 +173,20 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
 
 
   // Curva ABC e Giro × Margem: calculadas sobre o setor escolhido (ou o posto todo).
+  // Validade dos lotes (NotaOK). Sem nenhum lote no posto: nada de validade na tela.
+  const { porProduto: validade, temDados: temValidade } = useValidades(empresaUltima, data)
   const classe = useMemo(() => classificarProdutos(setor ? data.filter((r) => setorDe(r.produtoCodigo) === setor) : data), [data, setor, setorDe])
   const base = useMemo(() => {
-    const lista = data.filter((r) => (!setor || setorDe(r.produtoCodigo) === setor) && casaBusca(r, busca) && casaSituacao(r, situacao, coberturaDias, hoje, classe))
+    const lista = data.filter((r) => (!setor || setorDe(r.produtoCodigo) === setor) && casaBusca(r, busca) && casaSituacao(r, situacao, coberturaDias, hoje, classe, validade))
     // Ordem conforme a pergunta: mais vendidos pela venda; curva ABC pelo faturamento; o resto pelo dinheiro em estoque.
     if (situacao === 'mais_vendidos') return lista.sort((a, b) => b.vendasJanela - a.vendasJanela)
+    // Validade: o que vence primeiro no topo (é o que vai para a frente da prateleira).
+    if (situacao === 'vencendo' || situacao === 'vencidos' || situacao === 'com_validade') {
+      return lista.sort((a, b) => (validade.get(a.produtoCodigo)?.proxima?.validade ?? '9').localeCompare(validade.get(b.produtoCodigo)?.proxima?.validade ?? '9'))
+    }
     if (situacao === 'abc_a' || situacao === 'abc_b' || situacao === 'abc_c') return lista.sort((a, b) => b.receitaUltimos6m - a.receitaUltimos6m)
     return lista.sort((a, b) => b.valorEstoque - a.valorEstoque)
-  }, [data, busca, situacao, setor, setorDe, coberturaDias, hoje, classe])
+  }, [data, busca, situacao, setor, setorDe, coberturaDias, hoje, classe, validade])
   // Sinais sobre a lista atual (setor, busca e situação): quantos produtos caem em cada um.
   const porSinal = useMemo(() => {
     const m = new Map<TipoAchado, Map<number, Achado>>(ORDEM_TIPOS.map((t) => [t, new Map()]))
@@ -168,13 +194,13 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
     return m
   }, [base, historicoCompras])
   const doSinal = sinal ? porSinal.get(sinal)! : null
-  const columns = buildColumns(janelaDias, { ativo: selecionar, marcados, alternar }, ultimaCompra, historicoCompras, (c) => doSinal?.get(c)?.detalhe)
+  const columns = buildColumns(janelaDias, { ativo: selecionar, marcados, alternar }, ultimaCompra, historicoCompras, (c) => doSinal?.get(c)?.detalhe, temValidade ? validade : null)
   // Custo da última compra vira campo da linha para a coluna poder ordenar (sem nota = vai para o fim).
   // Com um sinal ligado: só os produtos do sinal, do maior valor em jogo para o menor.
   const linhasBase = useMemo(() => {
     const lista = doSinal ? base.filter((r) => doSinal.has(r.produtoCodigo)).sort((a, b) => doSinal.get(b.produtoCodigo)!.impacto - doSinal.get(a.produtoCodigo)!.impacto) : base
-    return lista.map((r) => ({ ...r, _ultimaCompra: ultimaCompra.get(r.produtoCodigo)?.custo ?? null }))
-  }, [base, ultimaCompra, doSinal])
+    return lista.map((r) => ({ ...r, _ultimaCompra: ultimaCompra.get(r.produtoCodigo)?.custo ?? null, _validade: validade.get(r.produtoCodigo)?.proxima?.validade ?? null }))
+  }, [base, ultimaCompra, doSinal, validade])
 
   // Filtro estilo Excel em todas as colunas: o valor como aparece na tela; a ordem, pelo número.
   type Linha = (typeof linhasBase)[number]
@@ -190,6 +216,7 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
     mediaDiariaVendas: { valor: (r) => (r.mediaDiariaVendas > 0 ? fmtUnidades(r.mediaDiariaVendas) : 'sem venda'), ordem: (r) => num(r.mediaDiariaVendas) },
     giroJanela: { valor: (r) => (r.giroJanela >= 2 ? 'Roda bem (2x ou mais)' : r.giroJanela >= 0.5 ? 'Normal (0,5x a 2x)' : r.giroJanela > 0 ? 'Quase parado (abaixo de 0,5x)' : 'Sem giro'), ordem: (r) => num(-r.giroJanela) },
     ultimaVenda: { valor: (r) => fmtDataBR(r.ultimaVenda), ordem: (r) => String(r.ultimaVenda ?? '') },
+    _validade: { valor: (r) => (r._validade ? fmtDataBR(r._validade) : 'sem validade'), ordem: (r) => r._validade ?? '9999' },
   }), [])
   const fc = useFiltrosColuna(linhasBase, COLS)
   const linhas = fc.filtradas
@@ -243,7 +270,7 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
                 className={cn('h-8 rounded-md px-2.5 text-[12px] font-semibold transition-colors', setor === k ? 'bg-white text-gray-900 shadow-sm dark:bg-teal-600 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white')}>{rot}</button>
             ))}
           </span>
-          <SituacaoSelect valor={situacao} onChange={setSituacao} />
+          <SituacaoSelect valor={situacao} onChange={setSituacao} semValidade={!temValidade} />
           <AvisoFiltros qtd={fc.qtdAtivos} onLimpar={fc.limpar} />
           {filtrando && <button type="button" onClick={limparTudo} className="text-[12px] font-semibold text-[#2563eb] hover:underline dark:text-blue-300">Limpar tudo</button>}
           <button type="button" onClick={() => setRelatorioAberto(true)}
@@ -345,6 +372,7 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
           onVerSinal={(t, st) => { setRelatorioAberto(false); setBusca(''); setSituacao('todos'); setSetor(st ?? ''); fc.limpar(); setSinal(t) }} />
       )}
       <ProdutoDetalheModal produto={aberto} janelaDias={janelaDias} coberturaDias={coberturaDias}
+        validade={aberto ? validade.get(aberto.produtoCodigo) : undefined}
         compras={aberto && empresaUltima != null ? (historicoCompras.get(aberto.produtoCodigo) ?? []) : undefined} onClose={() => setAbertoCodigo(null)}
         onGerarPedido={podePedir && aberto ? () => { setAbertoCodigo(null); setPedidoOk(false); setPedidoDe([aberto]) } : undefined} />
       {podeTarefa && tarefaDe && tarefaDe.length > 0 && (

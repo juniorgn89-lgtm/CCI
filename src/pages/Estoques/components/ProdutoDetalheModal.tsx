@@ -8,6 +8,8 @@ import type { ProductAnalyticsRow } from '@/pages/Estoques/hooks/useEstoqueAnaly
 import { STATUS_ESTOQUE, fmtUnidades, fmtDataBR, fmtMes } from '@/pages/Estoques/components/estoqueComum'
 import { ULTIMA_COMPRA_DIAS, type UltimaCompra } from '@/pages/Estoques/hooks/useUltimaCompra'
 import { variacaoUltimaCompra, faixaVariacao } from '@/pages/Estoques/lib/analiseProdutos'
+import { faixaValidade, textoDias, type ValidadeProduto } from '@/pages/Estoques/lib/validade'
+import InfoHint from '@/components/ui/InfoHint'
 
 const COR_FAIXA = { alta: 'text-red-600 dark:text-[#e3a3a3]', subiu: 'text-amber-600 dark:text-amber-300', caiu: 'text-sky-700 dark:text-[#9db5d6]', normal: 'text-gray-900 dark:text-gray-100' } as const
 const AVISO_FAIXA = { alta: 'acima do normal: confira a nota (erro de digitação ou de unidade?) ou se o fornecedor aumentou', subiu: 'subiu em relação ao normal: veja se o preço de venda acompanhou', caiu: 'abaixo do normal: confira a nota (unidade ou digitação)', normal: '' } as const
@@ -32,7 +34,11 @@ const Bloco = ({ titulo, children }: { titulo: string; children: ReactNode }) =>
  * cadastro (custo, venda, margem). É o detalhe das abas Produtos e Comprar —
  * por isso as tabelas podem ficar enxutas.
  */
-const ProdutoDetalheModal = ({ produto, janelaDias, coberturaDias, onClose, onGerarPedido, onVoltar, compras }: {
+const COR_DIAS = { vencido: 'text-red-600 dark:text-red-400', vencendo: 'text-amber-600 dark:text-amber-300', atencao: 'text-gray-800 dark:text-gray-100', ok: 'text-gray-500 dark:text-gray-400' } as const
+
+const ProdutoDetalheModal = ({ produto, janelaDias, coberturaDias, onClose, onGerarPedido, onVoltar, compras, validade }: {
+  /** Lotes com validade (NotaOK). Ausente = o posto não tem validade informada. */
+  validade?: ValidadeProduto
   /** Notas de entrada do produto no último ano (mais antiga → mais recente). */
   compras?: UltimaCompra[]
   /** Veio da análise de produtos: mostra "Voltar para a análise". */
@@ -91,6 +97,42 @@ const ProdutoDetalheModal = ({ produto, janelaDias, coberturaDias, onClose, onGe
             <Linha label="Lucro bruto">{p.precoVendaCadastro > 0 ? `${p.lucroBrutoPctCadastro.toFixed(1).replace('.', ',')}%` : '—'}</Linha>
           </Bloco>
         </div>
+
+        {/* Validade: os lotes, do que vai primeiro para a frente da prateleira */}
+        {validade && validade.lotes.length > 0 && (() => {
+          const noEstoque = validade.lotes.filter((l) => l.restante > 0)
+          const fora = validade.lotes.length - noEstoque.length
+          return (
+            <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+              <h4 className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                Validade · ordem da prateleira
+                <InfoHint text="Validade digitada no recebimento (NotaOK). O ERP não diz de qual lote saiu cada venda, então o que ainda está no estoque é estimado: o lote mais antigo vende primeiro. Na dúvida, confira na prateleira." />
+              </h4>
+              {noEstoque.length === 0 ? (
+                <p className="text-[12.5px] text-gray-500 dark:text-gray-400">Pelo saldo de hoje, os lotes com validade informada já devem ter saído.</p>
+              ) : (
+                <div className="overflow-hidden rounded-lg border border-gray-100 dark:border-gray-800">
+                  {noEstoque.map((l, i) => (
+                    <div key={l.chave} className="flex items-center gap-3 border-b border-gray-100 px-3 py-2 text-[12.5px] last:border-0 dark:border-gray-800">
+                      <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold', i === 0 ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-500 dark:bg-white/[0.06] dark:text-gray-400')}>{i + 1}º</span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('block font-semibold tabular-nums', COR_DIAS[faixaValidade(l.dias)])}>{fmtDataBR(l.validade)} · {textoDias(l.dias)}</span>
+                        <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                          {i === 0 ? 'vai para a frente da prateleira · ' : ''}entrou em {fmtDataBR(l.entrada)}{l.quantidade != null ? ` · ${fmtUnidades(l.quantidade)} na nota` : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right text-[11px] text-gray-500 dark:text-gray-400">
+                        <span className="block font-semibold tabular-nums text-gray-800 dark:text-gray-100">~{fmtUnidades(l.restante)}</span>
+                        no estoque (estimado)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {fora > 0 && <p className="mt-1.5 text-[11px] text-gray-400">+ {fora} {fora === 1 ? 'lote mais antigo que já deve ter saído' : 'lotes mais antigos que já devem ter saído'}</p>}
+            </section>
+          )
+        })()}
 
         {/* Compras (notas de entrada): última × normal + as últimas notas */}
         {compras !== undefined && (() => {

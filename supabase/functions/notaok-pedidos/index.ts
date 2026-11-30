@@ -22,6 +22,8 @@
 //   notas_espelho { notas: [{ chave, ..., status, desde, por_nome?, motivo?, observacao?, sem_pedido? }] }
 //                → espelho das notas do NotaOK (Compras › Notas recebidas); lançadas ficam só os
 //                  últimos 90 dias (+ lancada_em, lancada_por_nome, lancada_conferencia); removida: true tira. SQL: supabase/migrations/20261125000002_notaok_notas.sql
+//                  + validades: [{ codigo_interno, referencia, codigo_barras, descricao, quantidade, validade }]
+//                    e conferida_em → lotes em notaok_validades (SQL 20261130000001_notaok_validades.sql)
 //   Todas as escritas são idempotentes (o NotaOK reenvia o que ficou pendente).
 //
 // Deploy:  npx supabase@latest functions deploy notaok-pedidos --no-verify-jwt --project-ref yzmorbfadoxowchkwspl
@@ -80,6 +82,55 @@ const lerNota = (n: unknown) => {
     cnpj: digitos(n.cnpj) || null,
     fornecedor_nome: texto(n.fornecedor_nome, 200),
   }
+}
+
+/**
+ * Lotes com validade (Estoques › Produtos). Cada nota que chega com `validades`
+ * (lista, mesmo vazia) tem os lotes trocados pelos novos; nota não conferida
+ * (pendente, devolvida…) fica sem lote. Independe do espelho de 90 dias.
+ * Nunca derruba o espelho: sem a tabela (SQL ainda não rodado) só registra no log.
+ * SQL: supabase/migrations/20261130000001_notaok_validades.sql.
+ */
+const gravarValidades = async (admin, redeId: string, lista: Record<string, unknown>[]) => {
+  const chaves: string[] = []
+  const linhas: Record<string, unknown>[] = []
+  const agora = new Date().toISOString()
+  for (const n of lista) {
+    if (!Array.isArray(n.validades)) continue
+    const chave = digitos(n.chave)
+    if (!/^[0-9]{44}$/.test(chave)) continue
+    chaves.push(chave)
+    const conferida = n.status === 'enviada' || n.status === 'lancada'
+    if (!conferida || n.removida === true) continue
+    const entrada = dataIso(n.conferida_em) ?? dataIso(n.data_emissao)
+    n.validades.filter(ehObjeto).slice(0, 500).forEach((v, i) => {
+      const validade = dataIso(v.validade)
+      if (!validade) return
+      const qtd = Number(v.quantidade)
+      linhas.push({
+        rede_id: redeId, nota_chave: chave, seq: i,
+        empresa_codigo: inteiro(n.empresa_codigo), produto_codigo: inteiro(v.codigo_interno),
+        referencia: texto(v.referencia, 40), codigo_barras: texto(v.codigo_barras, 40), descricao: texto(v.descricao, 200),
+        quantidade: Number.isFinite(qtd) ? qtd : null, validade, entrada, atualizado_em: agora,
+      })
+    })
+  }
+  if (!chaves.length) return 0
+  try {
+    const { error: delErr } = await admin.from('notaok_validades').delete().eq('rede_id', redeId).in('nota_chave', chaves)
+    if (delErr) { console.error('notaok-pedidos: validades (apagar)', delErr.message); return 0 }
+    if (linhas.length) {
+      const { error } = await admin.from('notaok_validades').insert(linhas)
+      if (error) { console.error('notaok-pedidos: validades (gravar)', error.message); return 0 }
+    }
+    // Limpeza: validade vencida há mais de 90 dias não serve mais para a prateleira.
+    const corte = new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10)
+    await admin.from('notaok_validades').delete().eq('rede_id', redeId).lt('validade', corte)
+  } catch (e) {
+    console.error('notaok-pedidos: validades', (e as Error).message)
+    return 0
+  }
+  return linhas.length
 }
 
 Deno.serve(async (req) => {
@@ -380,7 +431,8 @@ Deno.serve(async (req) => {
         const { error } = await admin.from('notaok_notas').delete().eq('rede_id', redeId).in('nota_chave', tirar)
         if (error) throw new Error(error.message)
       }
-      return json(200, { ok: true, ligado: true, gravadas: gravar.length, removidas: tirar.length })
+      const lotes = await gravarValidades(admin, redeId, lista)
+      return json(200, { ok: true, ligado: true, gravadas: gravar.length, removidas: tirar.length, lotes })
     }
 
     return recusa(400, 'invalido', 'Ação desconhecida.')

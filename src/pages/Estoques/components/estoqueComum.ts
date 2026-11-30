@@ -1,5 +1,6 @@
 import type { ProductAnalyticsRow } from '@/pages/Estoques/hooks/useEstoqueAnalytics'
 import type { SetorEstoque } from '@/pages/Estoques/hooks/useSetorProduto'
+import { DIAS_VENCENDO, type ValidadeProduto } from '@/pages/Estoques/lib/validade'
 
 /**
  * Vocabulário ÚNICO do módulo Estoques (antes "Crítico/Baixo/Zerados/Em falta"
@@ -78,11 +79,12 @@ export type SituacaoProduto =
   | 'todos' | 'com_saldo' | 'zerados' | 'negativos' | 'abaixo_minimo' | 'sem_movimento' | 'ruptura' | 'excesso' | 'parados' | 'travados'
   | 'mais_vendidos' | 'abc_a' | 'abc_b' | 'abc_c'
   | 'estrelas' | 'mina' | 'tracao' | 'reduzir'
+  | 'vencendo' | 'vencidos' | 'com_validade'
 
 /** Filtro inicial da aba Produtos (vindo de um link com ?setor=&situacao=). */
 export interface AbrirProdutos { situacao?: SituacaoProduto; categoria?: string; setor?: SetorEstoque }
 
-export type GrupoSituacao = 'Estoque' | 'Venda' | 'Giro × margem'
+export type GrupoSituacao = 'Estoque' | 'Validade' | 'Venda' | 'Giro × margem'
 export const SITUACOES: { v: SituacaoProduto; l: string; grupo: GrupoSituacao; dica?: string }[] = [
   { v: 'todos', l: 'Todos os produtos', grupo: 'Estoque' },
   { v: 'com_saldo', l: 'Com saldo', grupo: 'Estoque' },
@@ -94,6 +96,9 @@ export const SITUACOES: { v: SituacaoProduto; l: string; grupo: GrupoSituacao; d
   { v: 'negativos', l: 'Saldo negativo', grupo: 'Estoque' },
   { v: 'abaixo_minimo', l: 'Abaixo do mínimo', grupo: 'Estoque' },
   { v: 'sem_movimento', l: 'Sem movimento', grupo: 'Estoque', dica: 'não venderam no período' },
+  { v: 'vencendo', l: `Vencendo (até ${DIAS_VENCENDO} dias)`, grupo: 'Validade', dica: 'vão para a frente da prateleira primeiro' },
+  { v: 'vencidos', l: 'Vencidos', grupo: 'Validade', dica: 'tire da prateleira e confira o estoque' },
+  { v: 'com_validade', l: 'Com validade informada', grupo: 'Validade', dica: 'do que vence primeiro ao último' },
   { v: 'mais_vendidos', l: 'Mais vendidos', grupo: 'Venda', dica: 'do que mais saiu no período para o que menos saiu' },
   { v: 'abc_a', l: 'Curva A', grupo: 'Venda', dica: 'os poucos que fazem 80% do faturamento' },
   { v: 'abc_b', l: 'Curva B', grupo: 'Venda', dica: 'os próximos 15% do faturamento' },
@@ -135,9 +140,13 @@ export const classificarProdutos = (rows: ProductAnalyticsRow[]): Map<number, Cl
   return out
 }
 
-export const casaSituacao = (r: ProductAnalyticsRow, s: SituacaoProduto, coberturaDias: number, hoje: string, classe?: Map<number, ClasseProduto>) => {
+export const casaSituacao = (r: ProductAnalyticsRow, s: SituacaoProduto, coberturaDias: number, hoje: string, classe?: Map<number, ClasseProduto>, validade?: Map<number, ValidadeProduto>) => {
   const c = classe?.get(r.produtoCodigo)
+  const prox = validade?.get(r.produtoCodigo)?.proxima
   switch (s) {
+    case 'vencendo': return !!prox && prox.dias >= 0 && prox.dias <= DIAS_VENCENDO
+    case 'vencidos': return !!prox && prox.dias < 0
+    case 'com_validade': return !!prox
     case 'mais_vendidos': return r.vendasJanela > 0
     case 'abc_a': return c?.abc === 'A'
     case 'abc_b': return c?.abc === 'B'
