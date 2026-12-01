@@ -50,6 +50,7 @@ import CategoriaDetalheModal, { type CategoriaData } from '@/pages/Comercial/Ven
 import PistaDiaModal, { type PistaDiaData } from '@/pages/Comercial/Vendas/PistaDiaModal'
 import useListNavigator from '@/hooks/useListNavigator'
 import type { CatalogProduct } from '@/pages/Conveniencias/hooks/useConvenienceData'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 // Lazy: 3 abas extras reusam os componentes da Conveniência
 const ParetoAnalysis = lazy(() => import('@/pages/Conveniencias/components/ParetoAnalysis'))
@@ -787,6 +788,7 @@ const ComercialVendasPista = ({ embedded = false }: ComercialVendasPistaProps = 
 
       {(
         <>
+          <FaixaRecolhivel>
           {/* KPIs principais — 4 cards ocupando a largura toda (estilo Combustível) */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
           <div className="flex flex-col lg:col-span-4">
@@ -925,6 +927,7 @@ const ComercialVendasPista = ({ embedded = false }: ComercialVendasPistaProps = 
             />
             {fecharMelhor && <FecharMesMelhorModal open onClose={() => setFecharMelhor(false)} setorInicial="automotivos" diasRestantes={projecaoPista.fat.diasRestantes} radarVisivel={radarVisivel} postos={postosFiltro} />}
           </div>
+          </FaixaRecolhivel>
 
           {/* Detalhamento de informações — UM card só (igual Combustível):
               header + sub-menu no topo, conteúdo da aba ativa no corpo. */}

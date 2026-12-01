@@ -43,6 +43,7 @@ import DicaClique from '@/components/ui/DicaClique'
 import { projecaoSazonal, expectedDailySeries, reprojectByFactor } from '@/lib/projection'
 import { todayLocal } from '@/lib/period'
 import type { FuelVendaFuelType } from '@/pages/Operacao/hooks/useFuelVendaAnalytics'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 /* ─── Cores por tipo de combustível ─── */
 
@@ -785,6 +786,8 @@ const ComercialVendasCombustivel = ({ embedded = false }: ComercialVendasCombust
 
       {(
         <>
+          <FaixaRecolhivel>
+          <div className="space-y-6">
           {/* Selo de saúde fiscal (ao vivo, por posto): colapsado mostra se todo
               o movimento de combustível virou documento fiscal; abre só com gap. */}
           <MovimentoFiscalValidacao />
@@ -958,6 +961,8 @@ const ComercialVendasCombustivel = ({ embedded = false }: ComercialVendasCombust
               loading={isLoadingValor || pilotoSazonal.isLoading}
             />
           </div>
+          </div>
+          </FaixaRecolhivel>
 
           {/* Detalhamento de informações — 4 abas. Fundo "preto com profundidade"
               no escuro (teste desta tela): gradiente gray-900 → preto. */}

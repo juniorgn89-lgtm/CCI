@@ -11,6 +11,7 @@ import { nomeProduto, STATUS_PARCELA } from '@/lib/eextrato/codigos'
 import type { VendaEextrato } from '@/api/supabase/eextrato'
 import useConciliacaoCartao, { DIAS_AGENDA } from '@/pages/Financeiro/hooks/useConciliacaoCartao'
 import { agendaPorDia, ajustesPorMotivo, motivoLegivel, resumir, rotuloBandeira, rotuloRede, taxaLinha, valorLinha } from '@/pages/Financeiro/lib/conciliacaoCartao'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 const painelCls = 'rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gradient-to-b dark:from-gray-900 dark:to-black'
 const brData = (iso: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—')
@@ -155,6 +156,7 @@ const ConciliacaoCartaoTab = () => {
       {parcial && <Aviso>Leitura incompleta: a e-extrato devolveu mais páginas do que o limite desta consulta. Os totais abaixo são só do que veio; reduza o período para ver tudo.</Aviso>}
       {vendas.isError && <Aviso tom="red">As vendas não vieram da e-extrato: {(vendas.error as Error).message}</Aviso>}
 
+      <FaixaRecolhivel>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         {carregandoVendas || !resumo ? (
           Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-xl" />)
@@ -185,6 +187,7 @@ const ConciliacaoCartaoTab = () => {
           </>
         )}
       </div>
+      </FaixaRecolhivel>
 
       <div className={painelCls}>
         <div className="flex flex-wrap gap-1 border-b border-gray-100 px-3 pt-3 dark:border-gray-800">

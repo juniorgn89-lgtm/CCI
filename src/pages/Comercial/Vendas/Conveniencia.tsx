@@ -35,6 +35,7 @@ import useConvenienceData from '@/pages/Conveniencias/hooks/useConvenienceData'
 import useShowSkeleton from '@/hooks/useShowSkeleton'
 import VerDetalhamentoButton from '@/components/ui/VerDetalhamentoButton'
 import ProjecaoPorItemTable from '@/pages/Comercial/Vendas/ProjecaoPorItemTable'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 // Lazy: abas de análise, cada uma é seu próprio chunk
 const ConvenienciaVisaoGeral = lazy(() => import('@/pages/Comercial/Vendas/ConvenienciaVisaoGeral'))
@@ -312,6 +313,7 @@ const ComercialVendasConveniencia = ({ embedded = false }: ComercialVendasConven
 
       {(
         <>
+          <FaixaRecolhivel>
           {/* KPIs no topo — estilo Pista (5 cards com gradiente) */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
           <div className="flex flex-col lg:col-span-4">
@@ -442,6 +444,7 @@ const ComercialVendasConveniencia = ({ embedded = false }: ComercialVendasConven
             />
             {fecharMelhor && <FecharMesMelhorModal open onClose={() => setFecharMelhor(false)} setorInicial="conveniencia" diasRestantes={projecaoFat.diasRestantes} radarVisivel={radarVisivel} postos={postosFiltro} />}
           </div>
+          </FaixaRecolhivel>
 
           {/* Detalhamento de informações — UM card só (igual Pista/Combustível):
               header + sub-menu no topo, conteúdo da aba ativa no corpo. */}

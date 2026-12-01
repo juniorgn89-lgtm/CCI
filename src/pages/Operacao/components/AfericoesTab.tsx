@@ -11,6 +11,7 @@ import type { AfericaoRow } from '@/pages/Operacao/hooks/useAbastecimentosAnalyt
 import useAfericoesCache from '@/pages/Operacao/hooks/useAfericoesCache'
 import { volumeAtipico } from '@/lib/afericoes'
 import { GUIAS } from '@/lib/guiasModais'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 interface Rodada {
   chave: string
@@ -135,6 +136,7 @@ const AfericoesTab = ({ postos }: { postos: PostoOption[] }) => {
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
       {/* Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card label="Aferições no período" hint="Testes de bomba: o combustível sai pelo bico, é medido no balde aferidor e volta para o tanque. Não é venda." valor={formatNumber(totais.count)} sub={`${formatNumber(rodadas.length)} ${rodadas.length === 1 ? 'rodada' : 'rodadas'} (dia × posto)`} Icon={FlaskConical} tom="amber" />
@@ -142,6 +144,7 @@ const AfericoesTab = ({ postos }: { postos: PostoOption[] }) => {
         <Card label="Bicos aferidos" hint="Quantos bicos cadastrados nos postos do filtro tiveram pelo menos uma aferição no período. Clique para ver bico a bico, com a data do último teste." valor={totais.bicosTotal > 0 ? `${formatNumber(totais.bicosAferidos)} de ${formatNumber(totais.bicosTotal)}` : formatNumber(totais.bicosAferidos)} sub={pessoa ? `aferidos por ${nomeCurto(pessoa)}` : totais.bicosTotal > totais.bicosAferidos ? `${formatNumber(totais.bicosTotal - totais.bicosAferidos)} sem aferição no período` : 'todos aferidos no período'} Icon={Fuel} tom={totais.bicosTotal > totais.bicosAferidos ? 'red' : 'emerald'} onClick={() => setBicosAberto(true)} />
         <Card label="Pessoas envolvidas" hint="Quem estava logado na bomba durante a aferição." valor={formatNumber(totais.pessoas.length)} sub={totais.pessoas.slice(0, 2).map(nomeCurto).join(', ') + (totais.pessoas.length > 2 ? ` +${totais.pessoas.length - 2}` : '')} Icon={Users} tom="violet" />
       </div>
+      </FaixaRecolhivel>
 
       {/* Rodadas */}
       <section className={painelCls}>

@@ -12,6 +12,7 @@ import useRedeProdutividadeCache from '@/pages/Produtividade/hooks/useRedeProdut
 import useLojaRedeWide from '@/pages/Produtividade/hooks/useLojaRedeWide'
 import AnaliseSemanalLineCard from '@/pages/Comercial/Vendas/AnaliseSemanalLineCard'
 import type { Empresa } from '@/api/types/empresa'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 const fmtR = (v: number) => formatCurrency(v)
 const fmtRi = (v: number) => formatCurrencyInt(v)
@@ -207,6 +208,8 @@ const RedeView = ({ postos, byPosto, onOpenFuncionario }: { postos: Empresa[]; b
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
+      <div className="space-y-4">
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
         <KpiCard hero label="Faturamento automotivos · rede" value={fmtR(rede.automotivos)} Icon={Wrench} tone="green" sub={`${rede.nPostos} ${rede.nPostos === 1 ? 'posto' : 'postos'} · ${fmtN(rede.equipe)} funcionários`} hint="Faturamento de produtos automotivos de loja (óleo, aditivo, filtro) vendidos na rede toda no período." />
@@ -227,6 +230,8 @@ const RedeView = ({ postos, byPosto, onOpenFuncionario }: { postos: Empresa[]; b
           </p>
         </div>
       )}
+      </div>
+      </FaixaRecolhivel>
 
       {/* Desempenho por posto */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gradient-to-b dark:from-gray-900 dark:to-black">
@@ -544,6 +549,7 @@ const RedeViewLoja = ({ postos, onOpenVendedor }: { postos: Empresa[]; onOpenVen
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <KpiCard hero label="Faturamento loja · rede" value={fmtR(rede.faturamento)} Icon={Wallet} tone="green" sub={`${rede.nPostos} ${rede.nPostos === 1 ? 'posto' : 'postos'} · ${fmtN(rede.equipe)} vendedores`} hint="Faturamento de conveniência (loja) somado de todos os postos do filtro no período." />
@@ -551,6 +557,7 @@ const RedeViewLoja = ({ postos, onOpenVendedor }: { postos: Empresa[]; onOpenVen
         <KpiCard label="Ticket médio · rede" value={fmtR(rede.ticket)} Icon={Receipt} tone="green" hint="Valor médio por cupom de conveniência (faturamento ÷ nº de cupons)." />
         <KpiCard label="Cupons · rede" value={fmtN(rede.cupons)} Icon={ShoppingCart} tone="purple" hint="Número de cupons de conveniência na rede toda no período." />
       </div>
+      </FaixaRecolhivel>
 
       {/* Desempenho por posto */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gradient-to-b dark:from-gray-900 dark:to-black">

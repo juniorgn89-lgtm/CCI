@@ -5,6 +5,7 @@ import BarCell from '@/components/tables/BarCell'
 import { formatCurrency, formatCurrencyInt, formatNumber } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import type { CatalogProduct } from '@/pages/Conveniencias/hooks/useConvenienceData'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 interface CurvaABCProps {
   products: CatalogProduct[]
@@ -113,6 +114,7 @@ const CurvaABC = ({ products }: CurvaABCProps) => {
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
       {/* Resumo A / B / C */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {resumo.map((r) => (
@@ -132,6 +134,7 @@ const CurvaABC = ({ products }: CurvaABCProps) => {
           </div>
         ))}
       </div>
+      </FaixaRecolhivel>
 
       {/* Gráfico de grupos (clicável) + tabela classificada */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

@@ -43,6 +43,7 @@ import {
   type ArquivadoIdentity,
 } from '@/pages/QualidadeDados/lib/arquivadoIdentity'
 import type { ArquivarInput } from '@/api/supabase/qualidadeArquivados'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 /* ─── Adapters: item bruto → LancamentoDetalheData ─── */
 
@@ -1241,6 +1242,8 @@ const QualidadeDados = () => {
             />
           ) : (
             <>
+              <FaixaRecolhivel>
+              <div className="space-y-6">
               {/* KPIs principais — herói (Total + distribuição) + cards de severidade */}
               <QualidadeKpis
                 total={data.isLoading ? null : totalAtivo}
@@ -1268,6 +1271,8 @@ const QualidadeDados = () => {
 
               {/* Sherlock — herói anti-fraude isolado (só cupom-multi-abast) */}
               <SherlockHero issue={cupomIssue} padrao={sherlockPadrao} />
+              </div>
+              </FaixaRecolhivel>
 
               {/* Inconsistências por categoria — checks rotineiros */}
               <div className="grid grid-cols-1 gap-4">

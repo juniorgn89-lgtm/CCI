@@ -9,6 +9,7 @@ import InfoHint from '@/components/ui/InfoHint'
 import RealizadoChave from '@/components/kpi/RealizadoChave'
 import { Skeleton } from '@/components/ui/skeleton'
 import useComercialData, { type ComercialPostoRow } from '@/pages/Comercial/hooks/useComercialData'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 type SortKey = 'margemL' | 'lucroBruto' | 'litros'
 
@@ -249,6 +250,8 @@ const MargemPosto = ({ onGoToOportunidades, onAnalisar }: { onGoToOportunidades?
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
+      <div className="space-y-4">
       {/* KPIs */}
       <div>
         <RealizadoChave />
@@ -344,6 +347,8 @@ const MargemPosto = ({ onGoToOportunidades, onAnalisar }: { onGoToOportunidades?
           </div>
         </div>
       )}
+      </div>
+      </FaixaRecolhivel>
 
       {/* Ranking */}
       <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gradient-to-b dark:from-gray-900 dark:to-black">

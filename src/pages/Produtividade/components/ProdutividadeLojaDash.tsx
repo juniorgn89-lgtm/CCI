@@ -7,6 +7,7 @@ import NotaLeitura from '@/components/ui/NotaLeitura'
 import ProjTend from '@/pages/Produtividade/components/ProjTend'
 import PodioPeriodoSwitch, { type PodioPeriodo } from '@/pages/Produtividade/components/PodioPeriodoSwitch'
 import type { LojaPodio, LojaRedeWideData } from '@/pages/Produtividade/hooks/useLojaRedeWide'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 interface Props {
   data: LojaRedeWideData
@@ -148,6 +149,8 @@ const ProdutividadeLojaDash = ({ data, escopo, onOpenVendedor }: Props) => {
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
+      <div className="space-y-4">
       {/* KPIs (4 cards) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Faturamento" value={fmtR(kpis.faturamento)} Icon={Wallet} tone="green" hint="Faturamento de conveniência somado de todos os vendedores do filtro no período." />
@@ -163,6 +166,8 @@ const ProdutividadeLojaDash = ({ data, escopo, onOpenVendedor }: Props) => {
         <PodiumCard title="Cupons" Icon={ShoppingCart} items={activePodios.cupons} fmt={fmtN} contexto={ctxCupons} onOpen={(p) => onOpenVendedor?.(p.funcionarioCodigo, p.empresaCodigo)} />
         <PodiumCard title="Ticket médio" Icon={Receipt} items={activePodios.ticket} fmt={fmtR} contexto={ctxTicket} onOpen={(p) => onOpenVendedor?.(p.funcionarioCodigo, p.empresaCodigo)} />
       </div>
+      </div>
+      </FaixaRecolhivel>
 
       {/* Tabela de vendedores */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gradient-to-b dark:from-gray-900 dark:to-black">

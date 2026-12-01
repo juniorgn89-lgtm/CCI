@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ChevronRight, RefreshCw, Clock } from 'lucide-react'
+import { ChevronRight, ChevronUp, ChevronDown, RefreshCw, Clock } from 'lucide-react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { useModuloAbas, moduloDaRota } from '@/store/moduloAbas'
@@ -13,6 +13,7 @@ import { PAGE_HEADER_TITLE_SLOT_ID } from '@/components/layout/PageHeaderTitle'
 import { HEADER_TRAY_SLOT_ID } from '@/components/layout/HeaderTray'
 import JanelasBar from '@/components/layout/JanelasBar'
 import { useJanelas } from '@/store/janelas'
+import { useFaixaRecolhida } from '@/store/faixaRecolhida'
 
 const fmtDataHora = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, '0')
@@ -76,6 +77,25 @@ const StatusAtualizacao = () => {
         <RefreshCw className={cn('h-3.5 w-3.5', buscando && 'animate-spin')} />
       </button>
     </div>
+  )
+}
+
+/**
+ * Setinha que minimiza / mostra a faixa do topo da tela (Janela de cálculo,
+ * resumo da tabela…), como a do Office. Só aparece se a tela tem essa faixa.
+ */
+const SetinhaMenu = () => {
+  const oculto = useFaixaRecolhida((s) => s.recolhida)
+  const alternar = useFaixaRecolhida((s) => s.alternar)
+  const tem = useFaixaRecolhida((s) => s.registradas > 0)
+  if (!tem) return null
+  const rotulo = oculto ? 'Mostrar menu' : 'Minimizar menu'
+  const Icone = oculto ? ChevronDown : ChevronUp
+  return (
+    <button type="button" onClick={alternar} title={rotulo} aria-label={rotulo} aria-pressed={oculto}
+      className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-200/70 hover:text-gray-700 dark:text-[#64748b] dark:hover:bg-white/[0.06] dark:hover:text-gray-200">
+      <Icone className="h-4 w-4" />
+    </button>
   )
 }
 
@@ -146,6 +166,7 @@ const CabecalhoPagina = ({ filtros, scrolled }: Props) => {
           {filtros}
           <StatusAtualizacao />
           <div id={HEADER_TRAY_SLOT_ID} className="flex items-center gap-1" />
+          {!isMobile && <SetinhaMenu />}
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ import PodioPeriodoSwitch, { type PodioPeriodo } from '@/pages/Produtividade/com
 import { classifyFuncaoRole, roleToSetor, type FuncaoRole } from '@/lib/funcaoSetor'
 import type { FuncProdRow, Podio } from '@/pages/Produtividade/hooks/useFrentistaProdutividade'
 import type { FrentistaRedeWideData } from '@/pages/Produtividade/hooks/useProdutividadeRedeWide'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 /** Ordem de exibição dos grupos de cargo (pedido do usuário: gerência de pista →
  *  trocador → frentista → caixa; demais depois; sem cargo por último). */
@@ -230,6 +231,8 @@ const ProdutividadeDash = ({ data, postoNome, onOpenFuncionario }: Props) => {
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
+      <div className="space-y-4">
       {/* KPIs (5 cards). Comparação "vs mês anterior" não existe no hook, então
           nenhum card traz linha de delta. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -247,6 +250,8 @@ const ProdutividadeDash = ({ data, postoNome, onOpenFuncionario }: Props) => {
         <PodiumCard title="Venda de aditivada" Icon={Droplet} items={activePodios.aditivada} fmt={fmtL} contexto={ctxAditivada} onOpen={(p) => onOpenFuncionario?.(p.funcionarioCodigo, p.empresaCodigo)} />
         <PodiumCard title="Atendimentos" Icon={Fuel} items={activePodios.atendimentos} fmt={fmtN} contexto={ctxAtendimentos} onOpen={(p) => onOpenFuncionario?.(p.funcionarioCodigo, p.empresaCodigo)} />
       </div>
+      </div>
+      </FaixaRecolhivel>
 
       {/* Tabela da equipe */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gradient-to-b dark:from-gray-900 dark:to-black">

@@ -11,6 +11,7 @@ import useIsMobile from '@/hooks/useIsMobile'
 import { useRedePostos, type RedePosto } from '@/pages/Rede/hooks/useRedePostos'
 import { formatCnpj, enderecoLinha } from '@/pages/Rede/lib'
 import PostoDrawer from '@/pages/Rede/components/PostoDrawer'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 const RedeMapa = lazy(() => import('@/pages/Rede/components/RedeMapa'))
 
@@ -94,6 +95,7 @@ const Rede = () => {
         </Suspense>
       ) : (
         <>
+          <FaixaRecolhivel>
           {/* KPIs — mesmo padrão da tela Pessoas (rótulo em caixa alta, número, selo de ícone à direita). */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat Icon={Store} label="Postos na rede" value={kpis.total} tone="bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" />
@@ -101,6 +103,7 @@ const Rede = () => {
             <Stat Icon={Globe} label="Estados" value={kpis.estados} tone="bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300" />
             <Stat Icon={Navigation} label="No mapa" value={kpis.noMapa} hint="Postos com coordenada (aparecem na aba Mapa)." tone="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" />
           </div>
+          </FaixaRecolhivel>
 
           {/* Filtros */}
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-[#0f0f0f]">

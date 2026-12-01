@@ -17,6 +17,7 @@ import useFechamentoExcecao, {
 import useDiferencasCaixa from '@/pages/CaixasTurnos/hooks/useDiferencasCaixa'
 import useCartaoBreakdown from '@/pages/FechamentoCaixa/hooks/useCartaoBreakdown'
 import { isCartaoForma } from '@/lib/difCaixa'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 /** Ícone + cor por forma de pagamento (visual igual ao mockup). */
 const formaIcon = (nome: string): { Icon: LucideIcon; text: string; bg: string } => {
@@ -130,6 +131,8 @@ const FechamentoExcecao = ({ empresaCodigo }: { empresaCodigo?: number | null } 
 
   return (
     <div className="space-y-4">
+      <FaixaRecolhivel>
+      <div className="space-y-4">
       {/* Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff] px-5 py-4 dark:border-indigo-900/50 dark:bg-indigo-950/30">
         <div className="flex items-start gap-3">
@@ -152,6 +155,8 @@ const FechamentoExcecao = ({ empresaCodigo }: { empresaCodigo?: number | null } 
         <Kpi label="Revisar" secondary="causa provável" value={String(revisarCount)} sub="diferença explicável" tone="revisar" Icon={Info} />
         <Kpi label="Investigar" secondary="risco elevado" value={String(investigarCount)} sub="recorrência ou valor alto" tone="investigar" Icon={AlertTriangle} />
       </div>
+      </div>
+      </FaixaRecolhivel>
 
       {/* Toggle Fila ↔ Panorama */}
       <div className="flex flex-wrap items-center justify-between gap-2">

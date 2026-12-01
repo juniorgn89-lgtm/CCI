@@ -34,6 +34,7 @@ import { buildReceberRows, buildPagarRows, scopeDuplicatas } from '@/pages/Finan
 import useShowSkeleton from '@/hooks/useShowSkeleton'
 import useIsMobile from '@/hooks/useIsMobile'
 import FinanceiroMobile from '@/pages/Financeiro/FinanceiroMobile'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 // adminTipo só rotula app vs cartão — não muda a CONTAGEM de vencidos; mapa vazio cai no
 // fallback pela descrição da administradora e basta pro badge.
@@ -192,6 +193,8 @@ const Financeiro = () => {
                   )}
                   {activeTab === 'receber' && (
                     <div className="space-y-3">
+                      <FaixaRecolhivel>
+                      <div className="space-y-3">
                       <ReceivablesIntel
                         data={receivablesAtraso}
                         pagos={receivablesPagos}
@@ -200,6 +203,8 @@ const Financeiro = () => {
                       <CollapseTransition open={!detalheReceber}>
                         <ReceberCalendario data={receivablesAtraso} />
                       </CollapseTransition>
+                      </div>
+                      </FaixaRecolhivel>
                       <ReceberTabela
                         detalheAberto={detalheReceber}
                         onToggleDetalhe={() => setDetalheReceber((v) => !v)}
@@ -212,10 +217,14 @@ const Financeiro = () => {
                   )}
                   {activeTab === 'pagar' && (
                     <div className="space-y-3">
+                      <FaixaRecolhivel>
+                      <div className="space-y-3">
                       <PayablesIntel data={payablesAtraso} saldoEmCaixa={saldoEmCaixa} />
                       <CollapseTransition open={!detalhePagar}>
                         <PagarCalendario data={payablesAtraso} />
                       </CollapseTransition>
+                      </div>
+                      </FaixaRecolhivel>
                       <PagarTabela
                         detalheAberto={detalhePagar}
                         onToggleDetalhe={() => setDetalhePagar((v) => !v)}

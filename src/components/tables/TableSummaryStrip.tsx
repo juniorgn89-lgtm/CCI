@@ -1,6 +1,7 @@
 import { type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import InfoHint from '@/components/ui/InfoHint'
+import { useFaixaRecolhivel } from '@/store/faixaRecolhida'
 
 interface MetricItem {
   label: string
@@ -32,6 +33,8 @@ const TableSummaryStrip = ({
   accentGradient = 'bg-gradient-to-r from-blue-50/80 to-white dark:from-blue-950/30 dark:to-gray-900',
   titleHint,
 }: TableSummaryStripProps) => {
+  // Setinha do cabeçalho ("Minimizar menu") esconde o resumo.
+  if (useFaixaRecolhivel()) return null
   return (
     <div
       className={cn(

@@ -16,6 +16,7 @@ import {
   type ConcorrenciaPrecoInsert, type FuelSlug,
 } from '@/api/supabase/concorrencia'
 import useConcorrencia, { PRECO_VELHO_DIAS, type FuelView } from '@/pages/Comercial/hooks/useConcorrencia'
+import FaixaRecolhivel from '@/components/layout/FaixaRecolhivel'
 
 const r3 = (v: number) => `R$ ${v.toFixed(3).replace('.', ',')}`
 /** yyyy-MM-dd | ISO → DD/MM/YYYY (só a parte de data). */
@@ -336,6 +337,8 @@ const Concorrencia = () => {
         <UsoVizinhosToggle empresaCodigo={posto} posto={data.postos.find((p) => p.empresaCodigo === posto)?.posto ?? 'posto'} temVizinhos={data.hasPraca} />
       )}
 
+      <FaixaRecolhivel>
+      <div className="space-y-4">
       {/* compliance */}
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         {!data.hasPraca && (
@@ -374,6 +377,8 @@ const Concorrencia = () => {
           <p className="mt-0.5 text-[10px] text-amber-700/70">subindo os mais baratos até a praça</p>
         </div>
       </div>
+      </div>
+      </FaixaRecolhivel>
 
       {/* Tabela editável de praça */}
       {posto != null && data.trocandoPosto ? (
