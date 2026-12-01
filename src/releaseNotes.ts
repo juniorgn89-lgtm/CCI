@@ -35,6 +35,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    versao: '1.2.56',
+    data: '2026-11-30',
+    resumo: 'Melhorias do sistema.',
+    itens: [
+      { icone: 'ajuste', tipo: 'melhoria', titulo: 'Melhorias do sistema', descricao: '' },
+    ],
+  },
+  {
     versao: '1.2.55',
     data: '2026-11-30',
     resumo: 'Melhorias do sistema.',

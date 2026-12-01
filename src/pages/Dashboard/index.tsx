@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import useVisivel from '@/hooks/useVisivel'
 import { useQueryClient } from '@tanstack/react-query'
-import { Activity, Layers, Fuel, Wrench, Store, Tag, Stethoscope, ArrowUpRight } from 'lucide-react'
+import { Activity, Layers, Fuel, Wrench, Store, Tag, Stethoscope, ArrowUpRight, MonitorPlay } from 'lucide-react'
 import { useFilterStore } from '@/store/filters'
 import useTabParam from '@/hooks/useTabParam'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +28,8 @@ const GestaoPrecos = lazy(() => import('@/pages/Dashboard/components/GestaoPreco
 // Gráficos executivos da Visão Geral (mesmo chunk lazy do Recharts).
 const VisaoGeralGraficos = lazy(() => import('@/pages/Dashboard/components/VisaoGeralGraficos'))
 const TanquesRedeCard = lazy(() => import('@/pages/Dashboard/components/TanquesRedeCard'))
+// Modo Painel: a rede em tela cheia, só gráficos (para monitor/TV).
+const ModoPainel = lazy(() => import('@/pages/Dashboard/components/painel/ModoPainel'))
 const ContasRedeCard = lazy(() => import('@/pages/Dashboard/components/ContasRedeCard'))
 
 type TabId = 'setor' | 'combustivel' | 'pista' | 'conveniencia' | 'precos'
@@ -76,6 +78,7 @@ const Dashboard = () => {
   // Modo de análise da Visão Geral (`?detalhe=1`): F5 e link compartilhado
   // abrem direto no Detalhamento; não toca em `?tab=` nem nos filtros.
   const [detalhe, setDetalhe] = useBoolParam('detalhe')
+  const [painelAberto, setPainelAberto] = useState(false)
   // Set-state durante render quando a aba persistida foi escondida via engrenagem.
   if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.id === activeTab)) {
     setActiveTab(visibleTabs[0].id as TabId)
@@ -127,6 +130,21 @@ const Dashboard = () => {
                   filtros, sem espremer nada em telas menores. */}
               {/* Atalho do diagnóstico na altura do título (não colado nos cartões). */}
               <SecaoTitulo titulo="Resultado do período" subtitulo="Lucro bruto por setor e a projeção de fechamento do mês" className="items-center pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPainelAberto(true)}
+                  aria-label="Modo Painel: a rede em tela cheia, só gráficos"
+                  className="group inline-flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white py-1.5 pl-1.5 pr-3 transition-colors hover:border-gray-300 hover:bg-gray-50 dark:border-[#2f3b4f] dark:bg-[#1e293b] dark:hover:border-[#3e4c63] dark:hover:bg-[#223049]"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600 dark:bg-orange-500/[0.12] dark:text-[#fdba74]">
+                    <MonitorPlay className="h-4 w-4" />
+                  </span>
+                  <span className="flex flex-col text-left leading-tight">
+                    <span className="text-[13px] font-semibold text-gray-900 dark:text-[#e2e8f0]">Modo Painel</span>
+                    <span className="text-[11px] text-gray-500 dark:text-[#94a3b8]">a rede em tela cheia</span>
+                  </span>
+                </button>
                 <a
                   href={diagnosticoHref}
                   target="_blank"
@@ -143,9 +161,15 @@ const Dashboard = () => {
                   </span>
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-gray-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 dark:text-[#64748b]" />
                 </a>
+                </div>
               </SecaoTitulo>
               <ProjecoesPainel />
             </div>
+          )}
+          {painelAberto && (
+            <Suspense fallback={null}>
+              <ModoPainel onFechar={() => setPainelAberto(false)} />
+            </Suspense>
           )}
 
           {/* Conteúdo da aba ativa (abas no header, padrão TopBarTabs). Todas as

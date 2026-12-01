@@ -80,3 +80,18 @@ export const montarValidades = (produtos: ProductAnalyticsRow[], lotes: LoteVali
 /** "vence em 12 dias" / "vence hoje" / "vencido há 3 dias". */
 export const textoDias = (dias: number) =>
   dias < 0 ? `vencido há ${-dias} ${dias === -1 ? 'dia' : 'dias'}` : dias === 0 ? 'vence hoje' : `vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`
+
+/** Filtro de vencimento da tabela: vencidos ou "vence em até N dias". */
+export type FiltroVencimento = 'vencidos' | 7 | 15 | 30 | 60
+export const FILTROS_VENCIMENTO: { v: FiltroVencimento; l: string }[] = [
+  { v: 'vencidos', l: 'Vencidos' },
+  { v: 7, l: 'Até 7 dias' },
+  { v: 15, l: 'Até 15 dias' },
+  { v: 30, l: 'Até 30 dias' },
+  { v: 60, l: 'Até 60 dias' },
+]
+const loteCasa = (dias: number, f: FiltroVencimento) => (f === 'vencidos' ? dias < 0 : dias >= 0 && dias <= f)
+
+/** Lotes que ainda devem estar no estoque e caem no filtro. */
+export const lotesNoFiltro = (v: ValidadeProduto | undefined, f: FiltroVencimento) =>
+  (v?.lotes ?? []).filter((l) => l.restante > 0 && loteCasa(l.dias, f))

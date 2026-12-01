@@ -10,7 +10,7 @@ import { useFiltrosColuna, type DefColuna } from '@/lib/filtroColuna'
 import { AvisoFiltros } from '@/components/tables/FiltroColuna'
 import InfoHint from '@/components/ui/InfoHint'
 import BalaoAcao from '@/components/ui/BalaoAcao'
-import { Search, Package, ShoppingCart, X, CheckCircle2, ClipboardPlus, Loader2, Lightbulb, FileBarChart } from 'lucide-react'
+import { Search, Package, ShoppingCart, X, CheckCircle2, ClipboardPlus, Loader2, Lightbulb, FileBarChart, CalendarClock } from 'lucide-react'
 
 // O formulário é o mesmo do módulo Tarefas (carrega só quando abrir).
 const TarefaForm = lazy(() => import('@/pages/Gestao/Tarefas').then((m) => ({ default: m.TarefaForm })))
@@ -29,7 +29,7 @@ import { formatCurrencyInt } from '@/lib/formatters'
 import type { ProductAnalyticsRow } from '@/pages/Estoques/hooks/useEstoqueAnalytics'
 import ProdutoDetalheModal from '@/pages/Estoques/components/ProdutoDetalheModal'
 import useValidades from '@/pages/Estoques/hooks/useValidades'
-import { faixaValidade, textoDias, type ValidadeProduto } from '@/pages/Estoques/lib/validade'
+import { faixaValidade, textoDias, lotesNoFiltro, FILTROS_VENCIMENTO, type FiltroVencimento, type ValidadeProduto } from '@/pages/Estoques/lib/validade'
 import { fmtUnidades, fmtDataBR, casaBusca, casaSituacao, classificarProdutos, type SituacaoProduto as Situacao, type AbrirProdutos } from '@/pages/Estoques/components/estoqueComum'
 import SituacaoSelect from '@/pages/Estoques/components/SituacaoSelect'
 import { SETOR_ESTOQUE_LABEL, type SetorEstoque } from '@/pages/Estoques/hooks/useSetorProduto'
@@ -48,18 +48,21 @@ const colunaCaixa = (sel: Selecao): Column<ProductAnalyticsRow> => ({
 
 const COR_FAIXA = { alta: 'text-red-600 dark:text-[#e3a3a3]', subiu: 'text-amber-600 dark:text-amber-300', caiu: 'text-sky-700 dark:text-[#9db5d6]', normal: 'text-gray-800 dark:text-gray-100' } as const
 
+/** Preço de venda por unidade: o do cadastro; sem ele, o médio das vendas. */
+const precoVenda = (r: ProductAnalyticsRow) => (r.precoVendaCadastro > 0 ? r.precoVendaCadastro : r.precoMedioVenda)
+
 const COR_VALIDADE = { vencido: 'text-red-600 dark:text-red-400', vencendo: 'text-amber-600 dark:text-amber-300', atencao: 'text-gray-700 dark:text-gray-200', ok: 'text-gray-500 dark:text-gray-400' } as const
 
 const colunaValidade = (validade: Map<number, ValidadeProduto>): Column<ProductAnalyticsRow> => ({
-  key: '_validade', label: 'Validade', align: 'right', sortable: true,
-  help: 'A validade que vence primeiro entre o que ainda deve estar no estoque (digitada no recebimento, no NotaOK). Qual lote ainda está no estoque é ESTIMADO: o mais antigo vende primeiro. Clique na linha para ver os lotes.',
+  key: '_validade', label: 'Data de validade', align: 'right', sortable: true,
+  help: 'A data de vencimento que vence primeiro entre o que ainda deve estar no estoque (digitada na conferência da nota, no NotaOK), e quanto há desse lote. Qual lote ainda está no estoque é ESTIMADO: o mais antigo vende primeiro. Clique na linha para ver todos os lotes.',
   render: (r) => {
     const p = validade.get(r.produtoCodigo)?.proxima
     if (!p) return <span className="text-gray-400">—</span>
     return (
       <span className="block leading-tight">
         <span className={cn('block tabular-nums font-semibold', COR_VALIDADE[faixaValidade(p.dias)])}>{fmtDataBR(p.validade)}</span>
-        <span className={cn('block text-[10.5px]', COR_VALIDADE[faixaValidade(p.dias)])}>{textoDias(p.dias)}</span>
+        <span className={cn('block text-[10.5px]', COR_VALIDADE[faixaValidade(p.dias)])}>{textoDias(p.dias)} · ~{fmtUnidades(p.restante)} un.</span>
       </span>
     )
   },
@@ -81,10 +84,10 @@ const buildColumns = (janelaDias: number, sel: Selecao, ultima: Map<number, Ulti
   { key: 'categoria', label: 'Categoria', sortable: true, help: 'Grupo do produto no cadastro do ERP (ex.: Cervejas, Lubrificantes).', render: (r) => <span className="text-xs text-gray-500 dark:text-gray-400">{r.categoria}</span> },
   {
     key: 'saldoAtual', label: 'Saldo', align: 'right', sortable: true,
-    help: 'Quantidade em estoque agora, segundo o ERP. Vermelho: zerado ou negativo (vendeu sem nota de entrada lançada). Âmbar: abaixo do mínimo cadastrado.',
+    help: 'Quantidade em estoque agora, segundo o ERP. Vermelho: zerado ou negativo (vendeu sem nota de entrada lançada). Âmbar: abaixo do mínimo cadastrado no ERP.',
     render: (r) => <span className={cn('tabular-nums font-semibold', r.saldoAtual < 0 ? 'text-red-700 dark:text-red-300' : r.saldoAtual === 0 ? 'text-red-600 dark:text-red-400' : r.estoqueMinimo > 0 && r.saldoAtual < r.estoqueMinimo ? 'text-amber-600 dark:text-amber-400' : '')}>{fmtUnidades(r.saldoAtual)}</span>,
   },
-  { key: 'estoqueMinimo', label: 'Mínimo', align: 'right', sortable: true, help: 'Estoque mínimo cadastrado no ERP para o produto. — = sem mínimo cadastrado.', render: (r) => <span className="tabular-nums text-gray-500">{r.estoqueMinimo > 0 ? fmtUnidades(r.estoqueMinimo) : '—'}</span> },
+  ...(validade ? [colunaValidade(validade)] : []),
   {
     key: '_ultimaCompra', label: 'Custo últ. compra', align: 'right', sortable: true,
     help: `Custo unitário na última nota de entrada do produto neste posto (últimos ${ULTIMA_COMPRA_DIAS} dias), com a data. Vermelho com ▲: 20% ou mais acima do normal (mediana das compras anteriores do ano); âmbar: subiu de 5% a 20%; azul com ▼: 20% ou mais abaixo. Sem nota no período: —.`,
@@ -112,15 +115,22 @@ const buildColumns = (janelaDias: number, sel: Selecao, ultima: Map<number, Ulti
       )
     },
   },
+  {
+    key: '_precoVenda', label: 'Preço de venda', align: 'right', sortable: true,
+    help: 'Preço de venda por unidade no cadastro do ERP. Sem preço no cadastro: o preço médio das vendas dos últimos 6 meses (marcado "média").',
+    render: (r) => precoVenda(r) > 0
+      ? <span className="inline-flex flex-col items-end leading-tight"><span className="tabular-nums font-semibold text-gray-800 dark:text-gray-100">{formatCurrency(precoVenda(r))}</span>{r.precoVendaCadastro <= 0 && <span className="text-[10.5px] text-gray-400">média</span>}</span>
+      : <span className="text-gray-400">—</span>,
+  },
   { key: 'valorEstoque', label: 'Valor em estoque', align: 'right', sortable: true, help: 'Saldo × custo unitário (o do cadastro; sem ele, o custo médio das vendas). Quanto dinheiro está parado neste produto.', render: (r) => <span className="tabular-nums text-gray-700 dark:text-gray-300">{formatCurrencyInt(r.valorEstoque)}</span> },
   { key: 'vendasJanela', label: `Vendido ${janelaDias}d`, align: 'right', sortable: true, help: `Quantidade vendida nos últimos ${janelaDias} dias.`, render: (r) => <span className="tabular-nums">{r.vendasJanela > 0 ? fmtUnidades(r.vendasJanela) : '—'}</span> },
+  { key: 'receitaJanela', label: `Valor vendido ${janelaDias}d`, align: 'right', sortable: true, help: `Quanto entrou em vendas deste produto nos últimos ${janelaDias} dias (R$).`, render: (r) => <span className="tabular-nums font-semibold text-gray-800 dark:text-gray-100">{r.receitaJanela > 0 ? formatCurrencyInt(r.receitaJanela) : '—'}</span> },
   { key: 'mediaDiariaVendas', label: 'Média/dia', align: 'right', sortable: true, help: 'Média vendida por dia na janela de cálculo.', render: (r) => <span className="tabular-nums text-gray-700 dark:text-gray-300">{r.mediaDiariaVendas > 0 ? fmtUnidades(r.mediaDiariaVendas) : '—'}</span> },
   {
     key: 'giroJanela', label: 'Giro', align: 'right', sortable: true,
     help: 'Vendido ÷ estoque médio na janela. Acima de 2x o produto roda bem; abaixo de 0,5x está quase parado (dinheiro empatado).',
     render: (r) => <HeatmapCell value={r.giroJanela} min={0} max={2} formatted={r.giroJanela > 0 ? `${r.giroJanela.toFixed(2)}x` : '—'} />,
   },
-  ...(validade ? [colunaValidade(validade)] : []),
   { key: 'ultimaVenda', label: 'Última venda', align: 'right', sortable: true, help: 'Data da venda mais recente do produto neste posto.', render: (r) => <span className="tabular-nums text-gray-500 dark:text-gray-400">{fmtDataBR(r.ultimaVenda)}</span> },
 ]
 
@@ -174,19 +184,37 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
 
   // Curva ABC e Giro × Margem: calculadas sobre o setor escolhido (ou o posto todo).
   // Validade dos lotes (NotaOK). Sem nenhum lote no posto: nada de validade na tela.
-  const { porProduto: validade, temDados: temValidade } = useValidades(empresaUltima, data)
+  const { porProduto: validade, temDados: temValidade, carregando: carregandoValidade } = useValidades(empresaUltima, data)
+  // Filtro de vencimento (botões próprios, somam com setor/busca/situação).
+  const [venc, setVenc] = useState<FiltroVencimento | null>(null)
   const classe = useMemo(() => classificarProdutos(setor ? data.filter((r) => setorDe(r.produtoCodigo) === setor) : data), [data, setor, setorDe])
   const base = useMemo(() => {
-    const lista = data.filter((r) => (!setor || setorDe(r.produtoCodigo) === setor) && casaBusca(r, busca) && casaSituacao(r, situacao, coberturaDias, hoje, classe, validade))
+    const lista = data.filter((r) => (!setor || setorDe(r.produtoCodigo) === setor) && casaBusca(r, busca) && casaSituacao(r, situacao, coberturaDias, hoje, classe, validade) && (venc == null || lotesNoFiltro(validade.get(r.produtoCodigo), venc).length > 0))
     // Ordem conforme a pergunta: mais vendidos pela venda; curva ABC pelo faturamento; o resto pelo dinheiro em estoque.
     if (situacao === 'mais_vendidos') return lista.sort((a, b) => b.vendasJanela - a.vendasJanela)
     // Validade: o que vence primeiro no topo (é o que vai para a frente da prateleira).
-    if (situacao === 'vencendo' || situacao === 'vencidos' || situacao === 'com_validade') {
+    if (venc != null || situacao === 'vencendo' || situacao === 'vencidos' || situacao === 'com_validade') {
       return lista.sort((a, b) => (validade.get(a.produtoCodigo)?.proxima?.validade ?? '9').localeCompare(validade.get(b.produtoCodigo)?.proxima?.validade ?? '9'))
     }
     if (situacao === 'abc_a' || situacao === 'abc_b' || situacao === 'abc_c') return lista.sort((a, b) => b.receitaUltimos6m - a.receitaUltimos6m)
     return lista.sort((a, b) => b.valorEstoque - a.valorEstoque)
-  }, [data, busca, situacao, setor, setorDe, coberturaDias, hoje, classe, validade])
+  }, [data, busca, situacao, setor, setorDe, coberturaDias, hoje, classe, validade, venc])
+  // Contagem e dinheiro em jogo de cada botão de vencimento (sobre setor + busca).
+  const resumoVenc = useMemo(() => {
+    const lista = data.filter((r) => (!setor || setorDe(r.produtoCodigo) === setor) && casaBusca(r, busca))
+    return new Map(FILTROS_VENCIMENTO.map(({ v }) => {
+      let produtos = 0, unidades = 0, valor = 0
+      for (const r of lista) {
+        const ls = lotesNoFiltro(validade.get(r.produtoCodigo), v)
+        if (ls.length === 0) continue
+        produtos++
+        const un = ls.reduce((a, l) => a + l.restante, 0)
+        unidades += un
+        valor += un * (r.precoCustoCadastro > 0 ? r.precoCustoCadastro : r.custoMedio)
+      }
+      return [v, { produtos, unidades, valor }]
+    }))
+  }, [data, setor, setorDe, busca, validade])
   // Sinais sobre a lista atual (setor, busca e situação): quantos produtos caem em cada um.
   const porSinal = useMemo(() => {
     const m = new Map<TipoAchado, Map<number, Achado>>(ORDEM_TIPOS.map((t) => [t, new Map()]))
@@ -199,7 +227,7 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
   // Com um sinal ligado: só os produtos do sinal, do maior valor em jogo para o menor.
   const linhasBase = useMemo(() => {
     const lista = doSinal ? base.filter((r) => doSinal.has(r.produtoCodigo)).sort((a, b) => doSinal.get(b.produtoCodigo)!.impacto - doSinal.get(a.produtoCodigo)!.impacto) : base
-    return lista.map((r) => ({ ...r, _ultimaCompra: ultimaCompra.get(r.produtoCodigo)?.custo ?? null, _validade: validade.get(r.produtoCodigo)?.proxima?.validade ?? null }))
+    return lista.map((r) => ({ ...r, _ultimaCompra: ultimaCompra.get(r.produtoCodigo)?.custo ?? null, _precoVenda: precoVenda(r), _validade: validade.get(r.produtoCodigo)?.proxima?.validade ?? null }))
   }, [base, ultimaCompra, doSinal, validade])
 
   // Filtro estilo Excel em todas as colunas: o valor como aparece na tela; a ordem, pelo número.
@@ -209,8 +237,9 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
     produtoNome: (r) => r.produtoNome,
     categoria: (r) => r.categoria,
     saldoAtual: { valor: (r) => fmtUnidades(r.saldoAtual), ordem: (r) => num(r.saldoAtual) },
-    estoqueMinimo: { valor: (r) => (r.estoqueMinimo > 0 ? fmtUnidades(r.estoqueMinimo) : 'sem mínimo'), ordem: (r) => num(r.estoqueMinimo) },
     _ultimaCompra: { valor: (r) => (r._ultimaCompra != null ? formatCurrency(r._ultimaCompra) : 'sem nota'), ordem: (r) => num(r._ultimaCompra ?? -1) },
+    _precoVenda: { valor: (r) => (r._precoVenda > 0 ? formatCurrency(r._precoVenda) : 'sem preço'), ordem: (r) => num(r._precoVenda) },
+    receitaJanela: { valor: (r) => (r.receitaJanela > 0 ? formatCurrencyInt(r.receitaJanela) : 'sem venda'), ordem: (r) => num(r.receitaJanela) },
     valorEstoque: { valor: (r) => formatCurrencyInt(r.valorEstoque), ordem: (r) => num(r.valorEstoque) },
     vendasJanela: { valor: (r) => (r.vendasJanela > 0 ? fmtUnidades(r.vendasJanela) : 'sem venda'), ordem: (r) => num(r.vendasJanela) },
     mediaDiariaVendas: { valor: (r) => (r.mediaDiariaVendas > 0 ? fmtUnidades(r.mediaDiariaVendas) : 'sem venda'), ordem: (r) => num(r.mediaDiariaVendas) },
@@ -231,11 +260,12 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
     valor: filtered.reduce((s, r) => s + r.valorEstoque, 0),
     unidades: filtered.reduce((s, r) => s + Math.max(0, r.saldoAtual), 0),
     vendido: filtered.reduce((s, r) => s + r.vendasJanela, 0),
+    receita: filtered.reduce((s, r) => s + r.receitaJanela, 0),
     semMov: filtered.filter((r) => r.vendasJanela === 0).length,
   }), [filtered])
 
-  const filtrando = busca.trim() !== '' || situacao !== 'todos' || setor !== '' || fc.qtdAtivos > 0 || sinal != null
-  const limparTudo = () => { setBusca(''); setSituacao('todos'); setSetor(''); setSinal(null); fc.limpar() }
+  const filtrando = busca.trim() !== '' || situacao !== 'todos' || setor !== '' || fc.qtdAtivos > 0 || sinal != null || venc != null
+  const limparTudo = () => { setBusca(''); setSituacao('todos'); setSetor(''); setSinal(null); setVenc(null); fc.limpar() }
 
   return (
     <div className="space-y-4">
@@ -251,6 +281,7 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
           { label: 'Valor em estoque', value: formatCurrencyInt(totais.valor), color: 'text-blue-600 dark:text-blue-400' },
           { label: 'Unidades em estoque', value: fmtUnidades(totais.unidades) },
           { label: `Vendido ${janelaDias}d`, value: fmtUnidades(totais.vendido) },
+          { label: `Valor vendido ${janelaDias}d`, value: formatCurrencyInt(totais.receita), color: 'text-emerald-600 dark:text-emerald-400' },
           { label: 'Sem movimento', value: String(totais.semMov) },
         ]}
       />
@@ -277,6 +308,42 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
             className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 text-[12.5px] font-semibold text-teal-800 hover:bg-teal-100 dark:border-[#0d9488]/40 dark:bg-[#0d9488]/[0.10] dark:text-[#5eead4] dark:hover:bg-[#0d9488]/[0.18]">
             <FileBarChart className="h-4 w-4" /> Analisar estoque
           </button>
+        </div>
+
+        {/* Vencimento: o que precisa ir para a frente da prateleira (lotes do NotaOK). */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-5 py-2.5 dark:border-gray-700">
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <CalendarClock className="h-3.5 w-3.5" /> Vencimento <InfoHint text="Produtos cuja data de validade cai no prazo escolhido, do que vence primeiro ao último: é o que vai para a frente da prateleira. A data vem da conferência da nota no NotaOK (o ERP não manda a validade pela integração). Quanto de cada lote ainda está no estoque é estimado: o mais antigo vende primeiro. O valor é a custo." />
+          </span>
+          {carregandoValidade ? <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-400" /> : !temValidade ? (
+            <span className="text-[12px] text-gray-500 dark:text-gray-400">Este posto ainda não tem data de validade informada. Ela entra quando a nota é conferida no NotaOK com a validade dos itens.</span>
+          ) : (
+            <>
+              {FILTROS_VENCIMENTO.map(({ v, l }) => {
+                const r = resumoVenc.get(v)!
+                const ativo = venc === v
+                const vermelho = v === 'vencidos'
+                return (
+                  <button key={String(v)} type="button" disabled={!ativo && r.produtos === 0} onClick={() => setVenc(ativo ? null : v)} aria-pressed={ativo}
+                    className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition-colors disabled:cursor-default disabled:opacity-45',
+                      ativo
+                        ? (vermelho ? 'border-red-500 bg-red-50 text-red-900 dark:border-red-400/70 dark:bg-red-400/[0.14] dark:text-red-100' : 'border-teal-500 bg-teal-50 text-teal-900 dark:border-teal-400/70 dark:bg-teal-400/[0.14] dark:text-teal-50')
+                        : 'border-gray-200 text-gray-700 hover:border-teal-400 hover:text-gray-900 dark:border-[#2f3b4f] dark:text-gray-200 dark:hover:border-teal-400/60')}>
+                    {l}
+                    <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', vermelho && r.produtos > 0 ? 'bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-100' : 'bg-gray-100 dark:bg-white/[0.08]')}>{r.produtos}</span>
+                  </button>
+                )
+              })}
+              {venc != null && (() => {
+                const r = resumoVenc.get(venc)!
+                return (
+                  <span className="ml-auto text-[12px] text-gray-600 dark:text-gray-300">
+                    ~<b className="tabular-nums">{fmtUnidades(r.unidades)}</b> un. · <b className="tabular-nums">{formatCurrencyInt(r.valor)}</b> a custo {venc === 'vencidos' ? 'já vencido — tire da prateleira e confira' : 'para vender antes de vencer'}
+                  </span>
+                )
+              })()}
+            </>
+          )}
         </div>
 
         {/* Sinais: cada botão filtra a tabela pelos produtos com aquele problema (análise na hora, sobre a lista atual). */}
@@ -354,8 +421,8 @@ const ProdutosEstoque = ({ data, janelaDias, coberturaDias, setorDe, filtroInici
           onRowClick={(r) => setAbertoCodigo(r.produtoCodigo)}
           groups={[
             { label: '', span: selecionar ? 3 : 2 },           // (caixinha) · Produto · Categoria
-            { label: 'Estoque', span: 4 },                  // Saldo · Mínimo · Custo últ. compra · Valor
-            { label: `Venda (${janelaDias}d)`, span: 4 },   // Vendido · Média/dia · Giro · Última venda
+            { label: 'Estoque', span: temValidade ? 5 : 4 }, // Saldo · (Data de validade) · Custo últ. compra · Preço de venda · Valor
+            { label: `Venda (${janelaDias}d)`, span: 5 },   // Vendido · Valor vendido · Média/dia · Giro · Última venda
           ]}
         />
 
