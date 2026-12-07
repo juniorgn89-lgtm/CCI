@@ -37,13 +37,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     versao: '1.2.58',
     data: '2026-12-07',
-    resumo: 'Janelas abertas no topo agora parecem abas do Windows.',
+    resumo: 'Novo visual das telas abertas no topo.',
     itens: [
       {
         icone: 'ajuste',
         tipo: 'melhoria',
-        titulo: 'Abas no estilo Windows',
-        descricao: 'As telas abertas ficam numa faixa própria no topo, como as abas do Windows: a aba da tela atual se encaixa na página, as outras ficam mais discretas e o × aparece ao passar o mouse. Com muitas abas, elas encolhem antes de aparecerem as setinhas.',
+        titulo: 'Novo visual das telas abertas',
+        descricao: 'As telas abertas ficam numa faixa própria no topo: a aba da tela atual se encaixa na página, as outras ficam mais discretas e o × aparece ao passar o mouse. Com muitas abas, elas encolhem antes de aparecerem as setinhas.',
       },
     ],
   },
