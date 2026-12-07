@@ -35,6 +35,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    versao: '1.2.58',
+    data: '2026-12-07',
+    resumo: 'Janelas abertas no topo agora parecem abas do Windows.',
+    itens: [
+      {
+        icone: 'ajuste',
+        tipo: 'melhoria',
+        titulo: 'Abas no estilo Windows',
+        descricao: 'As telas abertas ficam numa faixa própria no topo, como as abas do Windows: a aba da tela atual se encaixa na página, as outras ficam mais discretas e o × aparece ao passar o mouse. Com muitas abas, elas encolhem antes de aparecerem as setinhas.',
+      },
+    ],
+  },
+  {
     versao: '1.2.57',
     data: '2026-11-30',
     resumo: 'Setinha para minimizar os cartões de resumo e dar mais espaço às tabelas.',

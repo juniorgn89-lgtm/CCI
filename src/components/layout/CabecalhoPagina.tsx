@@ -132,12 +132,17 @@ const CabecalhoPagina = ({ filtros, scrolled }: Props) => {
   return (
     <div className={cn('shrink-0 bg-gray-50 px-4 pb-4 pt-5 transition-shadow duration-200 dark:bg-[#0b1220] md:px-8 md:pt-6', scrolled && 'shadow-md')}>
       {!isMobile ? (
-        <nav aria-label="Janelas abertas" className={cn('flex min-w-0 items-center gap-1.5 text-[12.5px]', !semJanelas && 'mb-7')}>
+        // Faixa de abas estilo Windows: encosta no topo e nas laterais do cabeçalho;
+        // a aba ativa tem a cor do cabeçalho e "se encaixa" na tela de baixo.
+        <nav aria-label="Janelas abertas" className={cn(
+          '-mx-4 -mt-5 flex min-w-0 items-end gap-1.5 bg-gray-200/70 px-4 pt-2 text-[12.5px] md:-mx-8 md:-mt-6 md:px-8 dark:bg-[#060a12]',
+          !semJanelas && 'mb-6',
+        )}>
           {redeLegivel && (
-            <>
-              <span className="shrink-0 text-gray-500 dark:text-[#64748b]">{redeLegivel}</span>
+            <span className="mb-2.5 flex shrink-0 items-center gap-1.5">
+              <span className="text-gray-500 dark:text-[#64748b]">{redeLegivel}</span>
               <ChevronRight className="h-3 w-3 shrink-0 text-gray-400 dark:text-[#64748b]" />
-            </>
+            </span>
           )}
           <JanelasBar titulo={titulo} />
         </nav>

@@ -86,35 +86,51 @@ const JanelasBar = ({ titulo }: { titulo: string }) => {
   }, [ativa])
   const rolar = (d: number) => trilho.current?.scrollBy({ left: d * 240, behavior: 'smooth' })
 
+  // Canto côncavo na base da aba ativa (o "pé" da aba do Windows), na cor do cabeçalho.
+  const pe = (lado: 'esq' | 'dir') => (
+    <span aria-hidden className={cn('pointer-events-none absolute bottom-0 h-2 w-2',
+      lado === 'esq'
+        ? '-left-2 bg-[radial-gradient(circle_at_0_0,transparent_8px,#f9fafb_8.5px)] dark:bg-[radial-gradient(circle_at_0_0,transparent_8px,#0b1220_8.5px)]'
+        : '-right-2 bg-[radial-gradient(circle_at_100%_0,transparent_8px,#f9fafb_8.5px)] dark:bg-[radial-gradient(circle_at_100%_0,transparent_8px,#0b1220_8.5px)]')} />
+  )
+
   return (
-    <span className="relative flex min-w-0 flex-1 items-center">
+    <span className="relative flex min-w-0 flex-1 items-end">
       {rolagem.esq && (
         <button type="button" onClick={() => rolar(-1)} aria-label="Ver janelas à esquerda"
-          className="mr-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.07] dark:hover:text-white">
+          className="mb-1.5 mr-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-300/60 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.07] dark:hover:text-white">
           <ChevronLeft className="h-4 w-4" />
         </button>
       )}
       <div ref={trilho} onScroll={medir} role="tablist" aria-label="Janelas abertas"
-        className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {janelas.map((j) => {
+        className="flex min-w-0 items-end overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {janelas.map((j, i) => {
           const on = j.chave === ativa
+          const proximaAtiva = janelas[i + 1]?.chave === ativa
           const Icone = iconeDe(j.modulo)
           return (
             <span key={j.chave} data-janela-ativa={on || undefined}
-              className={cn('group relative flex shrink-0 items-center rounded-md transition-colors',
-                on ? 'bg-white shadow-sm dark:bg-white/[0.07]' : 'hover:bg-gray-100 dark:hover:bg-white/[0.04]')}>
+              className={cn('group relative flex h-9 w-[210px] min-w-[120px] shrink items-center rounded-t-lg transition-colors',
+                on
+                  ? 'z-10 border-x border-t border-gray-200 bg-gray-50 dark:border-white/[0.08] dark:bg-[#0b1220]'
+                  : 'mb-0 h-8 hover:bg-white/60 dark:hover:bg-white/[0.05]')}>
+              {on && <>{pe('esq')}{pe('dir')}</>}
+              {/* Divisória fina entre abas inativas (some perto da ativa e no hover). */}
+              {!on && !proximaAtiva && i < janelas.length - 1 && (
+                <span aria-hidden className="absolute right-0 top-1/2 h-4 w-px -translate-y-1/2 bg-gray-300 group-hover:opacity-0 dark:bg-white/[0.1]" />
+              )}
               <button type="button" role="tab" aria-selected={on}
                 onClick={() => !on && ir(j.pathname, j.search)}
                 onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); fecharJanela(j.chave) } }}
-                className={cn('flex max-w-[200px] items-center gap-1.5 py-1 pl-2 pr-1 text-[12.5px]',
-                  on ? 'font-semibold text-gray-900 dark:text-[#f1f5f9]' : 'text-gray-500 group-hover:text-gray-800 dark:text-[#94a3b8] dark:group-hover:text-[#e2e8f0]')}>
+                className={cn('flex h-full min-w-0 flex-1 items-center gap-2 pl-3 pr-1 text-left text-[12.5px]',
+                  on ? 'font-semibold text-gray-900 dark:text-[#f1f5f9]' : 'text-gray-600 group-hover:text-gray-900 dark:text-[#94a3b8] dark:group-hover:text-[#e2e8f0]')}>
                 {Icone && <Icone className={cn('h-3.5 w-3.5 shrink-0', on ? 'text-teal-600 dark:text-teal-300' : 'opacity-70')} />}
                 <span className="truncate">{j.titulo}</span>
               </button>
               <button type="button" onClick={() => fecharJanela(j.chave)} aria-label={`Fechar ${j.titulo}`}
-                className={cn('mr-1 flex h-4 w-4 shrink-0 items-center justify-center text-gray-400 hover:text-gray-900 dark:text-[#64748b] dark:hover:text-white',
-                  !on && 'opacity-60 group-hover:opacity-100')}>
-                <X className="h-3 w-3" strokeWidth={2.5} />
+                className={cn('mr-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.1] dark:hover:text-white',
+                  !on && 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100')}>
+                <X className="h-3.5 w-3.5" strokeWidth={2.25} />
               </button>
             </span>
           )
@@ -122,14 +138,14 @@ const JanelasBar = ({ titulo }: { titulo: string }) => {
       </div>
       {rolagem.dir && (
         <button type="button" onClick={() => rolar(1)} aria-label="Ver janelas à direita"
-          className="ml-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.07] dark:hover:text-white">
+          className="mb-1.5 ml-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-300/60 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.07] dark:hover:text-white">
           <ChevronRight className="h-4 w-4" />
         </button>
       )}
-      {/* Fechar todas: no canto direito, como o × do navegador. */}
+      {/* Fechar todas: no canto direito da faixa. */}
       {janelas.length > 1 && (
         <button type="button" onClick={fecharTodas}
-          className="ml-auto flex shrink-0 items-center gap-1 rounded-md py-1 pl-2 pr-1.5 text-[12px] text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.06] dark:hover:text-white">
+          className="mb-1.5 ml-auto flex shrink-0 items-center gap-1 rounded-md py-1 pl-2 pr-1.5 text-[12px] text-gray-500 hover:bg-gray-300/60 hover:text-gray-900 dark:text-[#94a3b8] dark:hover:bg-white/[0.06] dark:hover:text-white">
           Fechar todas <X className="h-3.5 w-3.5" strokeWidth={2.5} />
         </button>
       )}
